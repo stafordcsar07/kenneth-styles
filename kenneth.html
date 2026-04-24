@@ -1,0 +1,480 @@
+ <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Kenneth's Styles · Cejas con firma de arte</title>
+    <!-- Fuentes elegantes -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- MediaPipe Face Mesh (última versión estable) -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+    <!-- Canvas para dibujar análisis -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #FFF5F6;
+            font-family: 'Poppins', sans-serif;
+            color: #3D2B2B;
+            padding: 20px 16px 60px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .brand {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .brand h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #C69B7A, #A77B55);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .brand p {
+            font-size: 0.8rem;
+            color: #B28B6F;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+
+        /* Barra de contacto superior fija */
+        .contact-bar {
+            background: white;
+            border-radius: 60px;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border: 1px solid #FFE2D6;
+        }
+
+        .btn-wa, .btn-ig {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 0;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .btn-wa {
+            background: #25D366;
+            color: white;
+        }
+
+        .btn-ig {
+            background: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF);
+            color: white;
+        }
+
+        /* Tarjetas */
+        .card {
+            background: white;
+            border-radius: 32px;
+            padding: 24px 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+            border: 1px solid #FCE4DA;
+        }
+
+        .card-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+            color: #A5693A;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Upload */
+        .upload-area {
+            border: 2px dashed #E6C9BB;
+            border-radius: 28px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            background: #FFFBF9;
+        }
+
+        .upload-area:hover {
+            background: #FFF3EE;
+            border-color: #C69B7A;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .preview-img {
+            max-width: 100%;
+            border-radius: 24px;
+            margin-top: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* Formulario preguntas */
+        .question-group {
+            margin-bottom: 20px;
+        }
+
+        .question-group label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #7F5A48;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 60px;
+            border: 1px solid #F0CFC0;
+            background: white;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        select:focus, input:focus {
+            border-color: #C69B7A;
+        }
+
+        /* Botón evaluar */
+        .btn-primary {
+            background: #D4AF37;
+            color: #3D2B2B;
+            border: none;
+            padding: 14px;
+            width: 100%;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1rem;
+            margin: 16px 0;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .btn-primary:hover {
+            background: #C69B7A;
+            color: white;
+        }
+
+        /* Resultado */
+        .result-card {
+            background: #FEF5F0;
+            border-radius: 28px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 6px solid #D4AF37;
+        }
+
+        .result-img {
+            width: 100%;
+            max-height: 280px;
+            object-fit: contain;
+            border-radius: 20px;
+            margin: 16px 0;
+            background: #FFF;
+            padding: 8px;
+        }
+
+        .badge {
+            background: #EBD9CE;
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #7F4F30;
+            margin-bottom: 10px;
+        }
+
+        .final-message {
+            font-style: italic;
+            font-weight: 500;
+            color: #9B6A4A;
+            margin-top: 16px;
+            text-align: center;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #C7A48A;
+            margin-top: 40px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            font-weight: 500;
+            color: #C69B7A;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="brand">
+        <h1>Kenneth's Styles</h1>
+        <p>ESPECIALISTAS EN CEJAS CON FIRMA DE ARTE</p>
+    </div>
+
+    <!-- Barra fija contacto -->
+    <div class="contact-bar">
+        <a href="https://wa.me/584141930026" target="_blank" class="btn-wa">📲 WhatsApp</a>
+        <a href="https://instagram.com/kenneth.style" target="_blank" class="btn-ig">📷 @kenneth.style</a>
+    </div>
+
+    <!-- Tarjeta principal -->
+    <div class="card">
+        <div class="card-title">✨ 1. Tu foto frontal</div>
+        <div class="upload-area" id="uploadArea">
+            📸 Toca o arrastra una foto
+            <input type="file" id="fileInput" accept="image/jpeg, image/png, image/webp">
+            <canvas id="previewCanvas" style="display:none;"></canvas>
+            <img id="preview" class="preview-img" style="display:none;" alt="preview">
+        </div>
+        <div id="faceAnalysisResult" class="badge" style="margin-top: 12px;">🔄 Esperando foto...</div>
+    </div>
+
+    <!-- Tarjeta: preguntas profesionales (Kenneth) -->
+    <div class="card" id="questionsCard" style="display:none;">
+        <div class="card-title">📋 2. Evaluación profesional</div>
+        <div id="questionnaireForm">
+            <div class="question-group"><label>¿Procedimiento anterior en cejas?</label>
+                <select id="prevProc"><option value="ninguno">Ninguno</option><option value="microblading">Microblading</option><option value="micropigmentacion">Micropigmentación</option><option value="tatuaje">Tatuaje</option></select></div>
+            <div class="question-group"><label>Tipo de piel</label>
+                <select id="piel"><option value="normal">Normal</option><option value="grasa">Grasa</option><option value="seca">Seca</option><option value="mixta">Mixta</option></select></div>
+            <div class="question-group"><label>Fototipo de piel</label>
+                <select id="fototipo"><option value="I">I (muy clara)</option><option value="II">II (clara)</option><option value="III">III (morena clara)</option><option value="IV">IV (morena)</option><option value="V">V (oscura)</option></select></div>
+            <div class="question-group"><label>¿Alérgica a algo?</label>
+                <select id="alergia"><option value="no">No</option><option value="si">Sí</option></select></div>
+            <div class="question-group"><label>¿Patología (diabetes, tiroides, etc.)?</label>
+                <select id="patologia"><option value="ninguna">Ninguna</option><option value="diabetes">Diabetes</option><option value="hipertension">Hipertensión</option><option value="tiroides">Tiroides</option><option value="otra">Otra</option></select></div>
+            <div class="question-group"><label>¿Cómo le gustan sus cejas?</label>
+                <select id="estiloGusto"><option value="natural">Naturales</option><option value="definidas">Definidas</option><option value="glamorosas">Glamorosas</option><option value="no se">No sé</option></select></div>
+            <div class="question-group"><label>¿Tiene asimetría facial visible?</label>
+                <select id="asimetria"><option value="no">No</option><option value="si">Sí, leve</option><option value="si notable">Sí, notable</option></select></div>
+            <div class="question-group"><label>Estado actual de sus cejas</label>
+                <select id="estadoCejas"><option value="sin vellos">Sin vellos (total)</option><option value="muy despoblados">Muy despoblados</option><option value="normales pero asimetricas">Normales pero asimétricas</option><option value="pobladas">Pobladas</option></select></div>
+        </div>
+        <button id="evaluateBtn" class="btn-primary">🔍 Obtener veredicto Kenneth</button>
+    </div>
+
+    <!-- Resultado final -->
+    <div id="resultBox" style="display:none;" class="result-card"></div>
+    <footer>© Kenneth's Styles - Transformando miradas con arte y precisión</footer>
+</div>
+
+<script>
+    // ----- ENLACES DE IMÁGENES (dibujos de Kenneth) -----
+    const IMAGES = {
+        redondo: "https://i.postimg.cc/kGzZzjJR/IMG-20260423-WA0020.jpg",
+        ovalado: "https://i.postimg.cc/yxt5tf17/IMG-20260423-WA0021.jpg",
+        cuadrado: "https://i.postimg.cc/NFSVSNsF/IMG-20260423-WA0027.jpg",
+        corazon: "https://i.postimg.cc/L5w7wy9s/IMG-20260423-WA0022.jpg",
+        rectangular: "https://i.postimg.cc/kGzZzjJn/IMG-20260423-WA0016.jpg",
+        mixto: "https://i.postimg.cc/HnRKRSYJ/IMG-20260422-WA0003.jpg"
+    };
+
+    // Reglas de técnica según tipo de piel y condición
+    function getTecnicaSegunPiel(piel, estadoCejas) {
+        if (estadoCejas === "sin vellos") return "Micropigmentación con visagismo";
+        if (estadoCejas === "muy despoblados") {
+            if (piel === "grasa") return "Microshading / shading";
+            return "Microblading";
+        }
+        if (estadoCejas === "normales pero asimetricas") return "Visagismo simétrico + técnica según piel";
+        // Piel normal: cualquiera; grasa: nada de microblading; seca/mixta todas
+        if (piel === "grasa") return "Microshading o micropigmentación";
+        if (piel === "mixta") return "Todas excepto microblading";
+        return "Microblading o micropigmentación según preferencia";
+    }
+
+    let currentFaceShape = null;
+    let currentImageElement = null;   // no usado, pero mantenemos
+
+    // ----- MEDIAPIPE FACE MESH -----
+    const faceMesh = new FaceMesh({
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+    });
+    faceMesh.setOptions({
+        maxNumFaces: 1,
+        minDetectionConfidence: 0.5,
+        minTrackingConfidence: 0.5
+    });
+
+    async function detectFaceShape(imageElement) {
+        return new Promise((resolve) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = imageElement.width;
+            canvas.height = imageElement.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(imageElement, 0, 0, canvas.width, canvas.height);
+            
+            faceMesh.onResults((results) => {
+                if (!results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
+                    resolve(null);
+                    return;
+                }
+                const landmarks = results.multiFaceLandmarks[0];
+                // puntos clave: 10 (frente), 152 (mentón), 54 y 284 (pómulos)
+                const top = landmarks[10];
+                const bottom = landmarks[152];
+                const leftCheek = landmarks[54];
+                const rightCheek = landmarks[284];
+                const altura = Math.abs(top.y - bottom.y);
+                const anchura = Math.abs(leftCheek.x - rightCheek.x);
+                const proporcion = anchura / altura;
+                let shape = "ovalado";
+                if (proporcion > 0.94) shape = "redondo";
+                else if (proporcion > 0.86) shape = "ovalado";
+                else if (proporcion < 0.77) shape = "rectangular";
+                else shape = "corazon"; // fallback
+                // refinamiento: mandíbula ancha => cuadrado
+                const mandibulaAncha = Math.abs(landmarks[152].x - landmarks[172].x) > 0.12;
+                if (mandibulaAncha && proporcion > 0.82) shape = "cuadrado";
+                resolve(shape);
+            });
+            faceMesh.send({ image: imageElement });
+        });
+    }
+
+    // Subir imagen
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const previewImg = document.getElementById('preview');
+    const faceResultSpan = document.getElementById('faceAnalysisResult');
+
+    uploadArea.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = async () => {
+            previewImg.src = url;
+            previewImg.style.display = 'block';
+            URL.revokeObjectURL(url);
+            faceResultSpan.innerHTML = '🔍 Analizando morfología...';
+            const shape = await detectFaceShape(img);
+            if (shape) {
+                currentFaceShape = shape;
+                faceResultSpan.innerHTML = `✅ Rostro detectado: ${shape.toUpperCase()}`;
+                document.getElementById('questionsCard').style.display = 'block';
+            } else {
+                faceResultSpan.innerHTML = '❌ No se detectó un rostro claro. Prueba otra foto frontal.';
+                document.getElementById('questionsCard').style.display = 'none';
+            }
+        };
+        img.src = url;
+    });
+
+    // Obtener imagen según forma (con mapping amigable)
+    function getImageForShape(shape) {
+        const s = (shape || "").toLowerCase();
+        if (s.includes("redondo")) return IMAGES.redondo;
+        if (s.includes("ovalado")) return IMAGES.ovalado;
+        if (s.includes("cuadrado")) return IMAGES.cuadrado;
+        if (s.includes("corazon")) return IMAGES.corazon;
+        if (s.includes("rectangular")) return IMAGES.rectangular;
+        return IMAGES.mixto;
+    }
+
+    // Botón evaluar
+    document.getElementById('evaluateBtn').addEventListener('click', () => {
+        if (!currentFaceShape) {
+            alert("Primero sube una foto donde se vea bien tu rostro.");
+            return;
+        }
+
+        // Recolectar datos
+        const prevProc = document.getElementById('prevProc').value;
+        const piel = document.getElementById('piel').value;
+        const estiloGusto = document.getElementById('estiloGusto').value;
+        const asimetria = document.getElementById('asimetria').value;
+        const estadoCejas = document.getElementById('estadoCejas').value;
+        const alergia = document.getElementById('alergia').value;
+        const patologia = document.getElementById('patologia').value;
+
+        // Regla especial: procedimiento anterior
+        if (prevProc !== "ninguno") {
+            const resultDiv = document.getElementById('resultBox');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `
+                <div class="badge">📌 Evaluación experta</div>
+                <p><strong>Kenneth recomienda:</strong> Cita de evaluación presencial.</p>
+                <p>🔍 Detectaste un procedimiento anterior en cejas. La experta soy yo, debo evaluar personalmente el estado de tu piel y pigmento previo.</p>
+                <div style="text-align:center; margin:16px 0">
+                    <a href="https://wa.me/584141930026" class="btn-wa" style="display:inline-block; padding:8px 24px;">📲 Agendar cita ahora</a>
+                </div>
+                <div class="final-message">✨ Cada rostro es único, por eso la confianza empieza con una mirada profesional.</div>
+            `;
+            return;
+        }
+
+        // Definir técnica según reglas de Kenneth (piel + estado)
+        let tecnica = getTecnicaSegunPiel(piel, estadoCejas);
+        if (estadoCejas === "normales pero asimetricas" && asimetria !== "no") {
+            tecnica = "Visagismo para compensar asimetría + " + tecnica;
+        }
+        if (alergia === "si" || (patologia !== "ninguna")) {
+            tecnica = "Precaución: se requiere prueba de alergia y consentimiento. " + tecnica;
+        }
+        // extra: según gusto
+        let disenoBase = "";
+        if (estiloGusto === "natural") disenoBase = "diseño sutil y armónico con tus rasgos.";
+        else if (estiloGusto === "definidas") disenoBase = "cejas con definición y limpieza, respetando tu mirada.";
+        else if (estiloGusto === "glamorosas") disenoBase = "cejas glamorosas, con arco marcado y acabado impecable.";
+        else disenoBase = "diseño personalizado según tu morfología facial.";
+
+        const imagenFinal = getImageForShape(currentFaceShape);
+        const resultDiv = document.getElementById('resultBox');
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = `
+            <div class="badge">✨ VEREDICTO KENNETH ✨</div>
+            <p><strong>➡️ Rostro: ${currentFaceShape.toUpperCase()}</strong><br>
+            🧴 Piel: ${piel.toUpperCase()} | 👁 Estado: ${estadoCejas}</p>
+            <p><strong>Técnica recomendada:</strong> ${tecnica}</p>
+            <p><strong>Diseño:</strong> ${disenoBase}</p>
+            <img src="${imagenFinal}" class="result-img" alt="diseño Kenneth">
+            <p style="background: #FFF0E8; border-radius: 40px; padding: 12px; text-align:center;">
+            📌 ${tecnica} con firma de arte. <strong>${disenoBase}</strong><br>
+            ✨ El resultado final lo defines tú en consulta, porque cada ceja es una obra única.</p>
+            <div style="display:flex; gap:12px; margin-top:16px;">
+                <a href="https://wa.me/584141930026" class="btn-wa" style="text-align:center; flex:1;">📲 Agendar cita</a>
+                <a href="https://instagram.com/kenneth.style" class="btn-ig" style="text-align:center; flex:1;">📷 Instagram</a>
+            </div>
+            <div class="final-message">💬 "Si tienes dudas, una evaluación presencial es el primer paso hacia unas cejas perfectas" – Kenneth</div>
+        `;
+    });
+</script>
+</body>
+</html>
